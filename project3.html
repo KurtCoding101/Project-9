@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Project 3: Turtle Scene Refactor | Kurt Jordan</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="site-header"><a href="index.html">&larr; Back to Kurt Jordan</a></header>
+<main class="project">
+<h1>Project 3: Turtle Scene Refactor</h1>
+<p>A Python Turtle drawing of a sunny day with a house and tree. I refactored one long, hard-coded drawing function into small reusable helpers (ground, sun, house, tree, cloud, bird, flower, fence) that take position, size, and color parameters. Clicking the window swaps to an enhanced scene built by reusing the same helpers with different data.</p>
+<h2>Original scene</h2>
+<img src="images/scene1.png" alt="Turtle drawing of a blue sky, green lawn, yellow sun, one house with a red roof, and one tree" width="800" height="600">
+<h2>Enhanced scene (after clicking)</h2>
+<img src="images/scene2.png" alt="Turtle drawing with three houses, three trees, clouds, birds, a fence, and a row of flowers" width="800" height="600">
+<p class="note">Turtle needs a desktop window to run, so these images were rendered from the code below rather than captured live.</p>
+<h2>Code</h2>
+<pre><code>&#x27;&#x27;&#x27;
+Kurt Jordan
+Scene description: A sunny day with a house and a tree on a green lawn.
+Click the window after the first scene finishes to see the enhanced scene.
+
+Refactoring improvements:
+In Project 2, draw_scene() was one long function full of hard-coded
+coordinates. I broke it into focused helpers (draw_ground, draw_sun,
+draw_house, draw_tree) that each do one job and take position, size, and
+color parameters. The house and tree use a size/scale parameter so their
+parts stay proportional, which removes repeated magic numbers. I added
+reusable helpers (draw_cloud, draw_bird, draw_flower, draw_fence) and
+separated positioning data (lists of coordinates, sizes, and colors) from
+drawing logic. The scene functions are draw_scene() (identical to the
+Project 2 output) and draw_enhanced_scene(), which reuses the same helpers
+many times with different sizes, colors, and positions to build a populated
+scene with multiple composite figures.
+&#x27;&#x27;&#x27;
+
+# loads the Turtle graphics module, which is a built-in library in Python
+import turtle
+import math
+
+# ---------------------------------------------------------------------------
+# Constants (previously hard-coded values scattered through draw_scene)
+# ---------------------------------------------------------------------------
+SKY_COLOR = &quot;skyblue&quot;
+GROUND_LEFT = -400
+GROUND_TOP = -50
+GROUND_WIDTH = 800
+GROUND_HEIGHT = 250
+GROUND_COLOR = &quot;forestgreen&quot;
+
+
+# ===========================================================================
+# STARTER CODE (unchanged)
+# ===========================================================================
+def setup_turtle():
+    &quot;&quot;&quot;Initialize turtle with standard settings&quot;&quot;&quot;
+    t = turtle.Turtle()
+    t.speed(0)  # Fastest speed
+    screen = turtle.Screen()
+    screen.title(&quot;Turtle Graphics Assignment&quot;)
+    return t, screen
+
+
+def draw_rectangle(t, width, height, fill_color=None):
+    &quot;&quot;&quot;Draw a rectangle with optional fill&quot;&quot;&quot;
+    if fill_color:
+        t.fillcolor(fill_color)
+        t.begin_fill()
+    for _ in range(2):
+        t.forward(width)
+        t.right(90)
+        t.forward(height)
+        t.right(90)
+    if fill_color:
+        t.end_fill()
+
+
+def draw_square(t, size, fill_color=None):
+    &quot;&quot;&quot;Draw a square with optional fill&quot;&quot;&quot;
+    if fill_color:
+        t.fillcolor(fill_color)
+        t.begin_fill()
+    for _ in range(4):
+        t.forward(size)
+        t.right(90)
+    if fill_color:
+        t.end_fill()
+
+
+def draw_triangle(t, size, fill_color=None):
+    &quot;&quot;&quot;Draw an equilateral triangle with optional fill&quot;&quot;&quot;
+    if fill_color:
+        t.fillcolor(fill_color)
+        t.begin_fill()
+    for _ in range(3):
+        t.forward(size)
+        t.left(120)
+    if fill_color:
+        t.end_fill()
+
+
+def draw_circle(t, radius, fill_color=None):
+    &quot;&quot;&quot;Draw a circle with optional fill&quot;&quot;&quot;
+    if fill_color:
+        t.fillcolor(fill_color)
+        t.begin_fill()
+    t.circle(radius)
+    if fill_color:
+        t.end_fill()
+
+
+def draw_polygon(t, sides, size, fill_color=None):
+    &quot;&quot;&quot;Draw a regular polygon with given number of sides&quot;&quot;&quot;
+    if fill_color:
+        t.fillcolor(fill_color)
+        t.begin_fill()
+    angle = 360 / sides
+    for _ in range(sides):
+        t.forward(size)
+        t.right(angle)
+    if fill_color:
+        t.end_fill()
+
+
+def draw_curve(t, length, curve_factor, segments=10, fill_color=None):
+    &quot;&quot;&quot;
+    Draw a curved line using small line segments
+
+    Parameters:
+    - t: turtle object
+    - length: total length of the curve
+    - curve_factor: positive for upward curve, negative for downward curve
+    - segments: number of segments (higher = smoother curve)
+    - fill_color: optional color to fill if creating a closed shape
+    &quot;&quot;&quot;
+    if fill_color:
+        t.fillcolor(fill_color)
+        t.begin_fill()
+
+    segment_length = length / segments
+    # Save the original heading
+    original_heading = t.heading()
+
+    for i in range(segments):
+        # Calculate the angle for this segment
+        angle = curve_factor * math.sin(math.pi * i / segments)
+        t.right(angle)
+        t.forward(segment_length)
+        t.left(angle)  # Reset the angle for the next segment
+
+    # Reset to original heading
+    t.setheading(original_heading)
+
+    if fill_color:
+        t.end_fill()
+
+
+def jump_to(t, x, y):
+    &quot;&quot;&quot;Move turtle without drawing&quot;&quot;&quot;
+    t.penup()
+    t.goto(x, y)
+    t.pendown()
+
+
+# ===========================================================================
+# SCENE ELEMENT HELPERS (reusable, parameterized drawing logic)
+# ===========================================================================
+def draw_ground(t):
+    &quot;&quot;&quot;Draw the green lawn across the bottom of the window.&quot;&quot;&quot;
+    jump_to(t, GROUND_LEFT, GROUND_TOP)
+    draw_rectangle(t, GROUND_WIDTH, GROUND_HEIGHT, GROUND_COLOR)
+
+
+def draw_sun(t, x, y, radius=40, color=&quot;yellow&quot;):
+    &quot;&quot;&quot;Draw a sun as a filled circle starting at (x, y).&quot;&quot;&quot;
+    jump_to(t, x, y)
+    draw_circle(t, radius, color)
+
+
+def draw_house(t, x, y, size=120, wall_color=&quot;khaki&quot;,
+               roof_color=&quot;firebrick&quot;, door_color=&quot;saddlebrown&quot;):
+    &quot;&quot;&quot;
+    Draw a house whose top-left wall corner is (x, y).
+    Roof overhang, door size, and door position are proportional to size,
+    so the house can be drawn at any scale. size=120 matches Project 2.
+    &quot;&quot;&quot;
+    overhang = size / 12            # roof extends past the walls
+    door_width = size / 4
+    door_height = size / 2
+    door_offset = size * 25 / 120   # distance of door from left wall edge
+
+    # Walls
+    jump_to(t, x, y)
+    draw_square(t, size, wall_color)
+
+    # Roof
+    jump_to(t, x - overhang, y)
+    draw_triangle(t, size + 2 * overhang, roof_color)
+
+    # Door
+    jump_to(t, x + door_offset, y - door_height)
+    draw_rectangle(t, door_width, door_height, door_color)
+
+
+def draw_tree(t, x, y, scale=1.0, trunk_color=&quot;sienna&quot;,
+              leaf_color=&quot;darkgreen&quot;):
+    &quot;&quot;&quot;
+    Draw a tree whose trunk&#x27;s top-left corner is (x, y).
+    scale = 1.0 gives the original Project 2 tree.
+    &quot;&quot;&quot;
+    # Trunk
+    jump_to(t, x, y)
+    draw_rectangle(t, 20 * scale, 80 * scale, trunk_color)
+
+    # Leaves sit on top of the trunk
+    jump_to(t, x + 10 * scale, y - 10 * scale)
+    draw_circle(t, 45 * scale, leaf_color)
+
+
+def draw_cloud(t, x, y, scale=1.0, color=&quot;white&quot;):
+    &quot;&quot;&quot;Draw a cloud made from three overlapping circles.&quot;&quot;&quot;
+    for dx, dy, radius in [(0, 0, 20), (22, 8, 26), (50, 0, 20)]:
+        jump_to(t, x + dx * scale, y + dy * scale)
+        draw_circle(t, radius * scale, color)
+
+
+def draw_bird(t, x, y, size=30, color=&quot;black&quot;):
+    &quot;&quot;&quot;Draw a simple bird as two curved wings meeting in the middle.&quot;&quot;&quot;
+    t.pencolor(color)
+    jump_to(t, x, y)
+    t.setheading(150)
+    draw_curve(t, size, -20)
+    jump_to(t, x, y)
+    t.setheading(30)
+    draw_curve(t, size, 20)
+    t.setheading(0)
+    t.pencolor(&quot;black&quot;)
+
+
+def draw_flower(t, x, y, petal_color=&quot;hotpink&quot;, size=8):
+    &quot;&quot;&quot;Draw a flower: a green stem, a petal circle, and a yellow center.&quot;&quot;&quot;
+    jump_to(t, x, y)
+    t.setheading(90)
+    t.pencolor(&quot;darkgreen&quot;)
+    t.forward(size * 2)
+    t.setheading(0)
+    t.pencolor(&quot;black&quot;)
+    jump_to(t, x, y + size * 2)
+    draw_circle(t, size, petal_color)
+    jump_to(t, x, y + size * 2 + size / 2)
+    draw_circle(t, size / 2, &quot;yellow&quot;)
+
+
+def draw_fence_post(t, x, y, width=10, height=40, color=&quot;burlywood&quot;):
+    &quot;&quot;&quot;Draw one fence post with its top-left corner at (x, y).&quot;&quot;&quot;
+    jump_to(t, x, y)
+    draw_rectangle(t, width, height, color)
+
+
+def draw_fence(t, x, y, posts, spacing=18):
+    &quot;&quot;&quot;Draw a row of fence posts using draw_fence_post.&quot;&quot;&quot;
+    for i in range(posts):
+        draw_fence_post(t, x + i * spacing, y)
+
+
+# ===========================================================================
+# POSITIONING DATA (kept separate from drawing logic)
+# Each entry holds the arguments for the matching draw_ function.
+# ===========================================================================
+CLOUDS = [(-330, 150, 1.2), (-80, 190, 0.8), (80, 150, 1.0)]
+BIRDS = [(-200, 120, 30), (-150, 150, 22), (20, 110, 26)]
+HOUSES = [
+    (-330, 30, 90, &quot;lightyellow&quot;, &quot;navy&quot;, &quot;peru&quot;),
+    (-150, 40, 120, &quot;khaki&quot;, &quot;firebrick&quot;, &quot;saddlebrown&quot;),
+    (20, 20, 100, &quot;lightpink&quot;, &quot;darkslategray&quot;, &quot;maroon&quot;),
+]
+TREES = [
+    (170, -10, 1.0, &quot;sienna&quot;, &quot;darkgreen&quot;),
+    (300, -20, 0.7, &quot;sienna&quot;, &quot;forestgreen&quot;),
+    (-380, -60, 0.6, &quot;saddlebrown&quot;, &quot;olivedrab&quot;),
+]
+FLOWER_COLORS = [&quot;hotpink&quot;, &quot;orange&quot;, &quot;violet&quot;, &quot;red&quot;, &quot;white&quot;, &quot;gold&quot;]
+
+
+# ===========================================================================
+# SCENE-LEVEL HELPERS
+# ===========================================================================
+def draw_sky_and_ground(t):
+    &quot;&quot;&quot;Set the background color and draw the lawn.&quot;&quot;&quot;
+    t.getscreen().bgcolor(SKY_COLOR)
+    draw_ground(t)
+
+
+def draw_many(t, draw_function, items):
+    &quot;&quot;&quot;Call a draw function once for each tuple of arguments in items.&quot;&quot;&quot;
+    for args in items:
+        draw_function(t, *args)
+
+
+def draw_flower_row(t, start_x, y, colors, spacing=45):
+    &quot;&quot;&quot;Draw a row of flowers, one per color, evenly spaced.&quot;&quot;&quot;
+    for i, color in enumerate(colors):
+        draw_flower(t, start_x + i * spacing, y, color)
+
+
+# ===========================================================================
+# SCENES
+# ===========================================================================
+def draw_scene(t):
+    &quot;&quot;&quot;Draw the original Project 2 scene (same output as Project 2).&quot;&quot;&quot;
+    draw_sky_and_ground(t)
+    draw_sun(t, 200, 120)
+    draw_house(t, -100, 40)
+    draw_tree(t, 110, -10)
+
+
+def draw_enhanced_scene(t):
+    &quot;&quot;&quot;
+    Draw a more populated scene by reusing the same helper functions
+    with different positions, sizes, and colors.
+    &quot;&quot;&quot;
+    t.clear()
+    draw_sky_and_ground(t)
+    draw_sun(t, 250, 130, 45)
+
+    draw_many(t, draw_cloud, CLOUDS)
+    draw_many(t, draw_bird, BIRDS)
+    draw_many(t, draw_house, HOUSES)
+    draw_many(t, draw_tree, TREES)
+
+    draw_fence(t, -250, -100, 14)
+    draw_flower_row(t, -120, -150, FLOWER_COLORS)
+
+
+# This is the main() function that starts off the execution
+def main():
+    t, screen = setup_turtle()
+    draw_scene(t)
+    # Clicking the window shows the enhanced scene
+    screen.onclick(lambda x, y: draw_enhanced_scene(t))
+    screen.mainloop()
+
+
+# if this script is executed, call the main() function
+# meaning when is file is run directly
+if __name__ == &quot;__main__&quot;:
+    main()</code></pre>
+</main>
+<footer>&copy; 2026 Kurt Jordan</footer>
+</body>
+</html>
